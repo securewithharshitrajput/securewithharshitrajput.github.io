@@ -59,7 +59,8 @@ const NOISE = /* glsl */`
 function init() {
   /* ---------- Renderer, scenes, camera ---------- */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
-  const DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75);
+  // Memory: bloom and blur hide resolution, so render targets stay small (they are the biggest GPU allocation)
+  const DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
   renderer.setPixelRatio(DPR);
   renderer.setSize(innerWidth, innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -72,7 +73,8 @@ function init() {
   const camera = new THREE.PerspectiveCamera(isMobile ? 68 : 56, innerWidth / innerHeight, 0.1, 400);
   camera.position.set(0, 0, 13);
 
-  const defines = { OCT: isMobile ? 3 : 5 };
+  const SPIN = 0.035;  // disk rotation speed: very slow and heavy
+  const defines = { OCT: isMobile ? 3 : 5, SPIN: SPIN.toFixed(3) };
   const uniforms = {
     uTime: { value: 0 },
     uMix: { value: 0 },          // 0 = cool (white/cyan/violet), 1 = hot (gold/orange/red)
@@ -133,8 +135,8 @@ function init() {
         void main(){
           float r = length(vLocal);
           float phi = atan(vLocal.y, vLocal.x);
-          float omega = 0.9 * pow(r / uIn, -1.5);               // Keplerian: inner orbits faster
-          float a = phi - uTime * omega * (1.0 + uVel * 1.5);
+          float omega = SPIN * pow(r / uIn, -1.5);              // Keplerian: inner orbits faster
+          float a = phi - uTime * omega * (1.0 + uVel * 0.25);
           vec2 p = vec2(cos(a), sin(a)) * r;
           float n1 = fbm(p * 1.1);
           float n2 = fbm(p * 3.2 + n1 * 2.0);
@@ -154,7 +156,7 @@ function init() {
 
           float inner = smoothstep(uIn, uIn + 0.22, r);
           float outer = 1.0 - smoothstep(uOut * 0.45, uOut, r);
-          float I = (0.12 + heat * 2.1) * dens * inner * outer * beam;
+          float I = (0.12 + heat * 1.6) * dens * inner * outer * beam;
           gl_FragColor = vec4(col * I * uGain, 1.0);
         }`,
       transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false,
@@ -164,21 +166,22 @@ function init() {
   tilt.add(disk);
 
   // Infalling matter: particles spiralling in (positions computed on the GPU)
-  const FALL = isMobile ? 900 : 2600;
+  const FALL = isMobile ? 600 : 1800;
   const fSeed = new Float32Array(FALL * 4);
   for (let i = 0; i < FALL * 4; i++) fSeed[i] = Math.random();
   const fGeo = new THREE.BufferGeometry();
   fGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(FALL * 3), 3));
   fGeo.setAttribute('aSeed', new THREE.BufferAttribute(fSeed, 4));
   const infall = new THREE.Points(fGeo, new THREE.ShaderMaterial({
+    defines,
     uniforms: { ...uniforms, uIn: { value: R_IN }, uOut: { value: R_OUT } },
     vertexShader: /* glsl */`
       uniform float uTime; uniform float uIn; uniform float uOut; uniform float uPixel; uniform float uVel;
       attribute vec4 aSeed; varying float vHeat; varying float vA;
       void main(){
-        float life = fract(uTime * (0.025 + aSeed.y * 0.05) * (1.0 + uVel * 2.0) + aSeed.x);
+        float life = fract(uTime * (0.0012 + aSeed.y * 0.0025) * (1.0 + uVel * 0.3) + aSeed.x);
         float r = mix(uOut * 1.05, 1.05, pow(life, 1.7));
-        float ang = aSeed.z * 6.2831 + uTime * 0.9 * pow(r / uIn, -1.5) + life * 10.0;
+        float ang = aSeed.z * 6.2831 + uTime * SPIN * pow(r / uIn, -1.5) + life * 10.0;
         float h = (aSeed.w - 0.5) * 0.06 * r;
         vec3 p = vec3(cos(ang) * r, h, -sin(ang) * r);
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -216,18 +219,18 @@ function init() {
           float s = vP.y / max(r, 1e-3);
           float side = vP.x / max(r, 1e-3);
           float ang = atan(vP.y, vP.x);
-          float a = ang + uTime * 0.5;
+          float a = ang + uTime * 0.02;
           vec2 q = vec2(cos(a), sin(a)) * r * 2.2;
-          float n = 0.45 + 0.75 * fbm(q + vec2(uTime * 0.05, 0.0));
+          float n = 0.45 + 0.75 * fbm(q + vec2(uTime * 0.0025, 0.0));
           float beam = 1.0 - 0.5 * side;                         // matches the disk's bright side
 
-          float photon = exp(-pow((r - 1.045) / 0.028, 2.0));
+          float photon = exp(-pow((r - 1.03) / 0.016, 2.0));
           float arcTop = exp(-pow((r - 1.42) / 0.26, 2.0)) * smoothstep(-0.35, 0.85, s);
           float arcBot = exp(-pow((r - 1.16) / 0.09, 2.0)) * smoothstep(0.1, 0.9, -s) * 0.75;
-          float glow = exp(-max(r - 1.0, 0.0) * 1.5) * 0.2;
+          float glow = exp(-max(r - 1.0, 0.0) * 2.2) * 0.07;
 
-          vec3 col = palHot() * photon * 2.2 * (0.75 + 0.25 * beam)
-                   + mix(palMid(), palHot(), 0.55) * (arcTop + arcBot) * n * 1.35 * beam * (1.0 - uFace)
+          vec3 col = palHot() * photon * 0.9 * (0.75 + 0.25 * beam)
+                   + mix(palMid(), palHot(), 0.55) * (arcTop + arcBot) * n * 1.05 * beam * (1.0 - uFace)
                    + palMid() * glow;
           float mask = smoothstep(0.985, 1.01, r) * (1.0 - smoothstep(3.6, 4.5, r));
           gl_FragColor = vec4(col * mask * uGain, 1.0);
@@ -238,7 +241,7 @@ function init() {
   holeScene.add(halo);
 
   /* ---------- Starfield tunnel ---------- */
-  const COUNT = isMobile ? 2600 : 7000;
+  const COUNT = isMobile ? 1600 : 4500;
   const LEN = 160;
   const tPos = new Float32Array(COUNT * 3);
   const tSeed = new Float32Array(COUNT);
@@ -260,7 +263,7 @@ function init() {
       attribute float aSeed; varying float vSeed; varying float vFade;
       void main(){
         vec3 p = position;
-        p.z = mod(p.z + uTime * (0.8 + aSeed * 1.6) + uScroll * 0.05, uLen) - uLen + 16.0;
+        p.z = mod(p.z + uTime * (0.1 + aSeed * 0.2) + uScroll * 0.05, uLen) - uLen + 16.0;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         float tw = 0.55 + 0.45 * sin(uTime * 3.0 + aSeed * 40.0);
@@ -281,7 +284,7 @@ function init() {
   })));
 
   /* ---------- Warp streaks that stretch with scroll speed ---------- */
-  const S = isMobile ? 70 : 180;
+  const S = isMobile ? 50 : 140;
   const sPos = new Float32Array(S * 6);
   const streaks = [];
   for (let i = 0; i < S; i++) {
@@ -295,7 +298,7 @@ function init() {
 
   /* ---------- Spacetime grid bending into a gravity well ---------- */
   const grid = new THREE.Mesh(
-    new THREE.PlaneGeometry(300, 300, isMobile ? 160 : 260, isMobile ? 160 : 260),
+    new THREE.PlaneGeometry(300, 300, isMobile ? 110 : 180, isMobile ? 110 : 180),
     new THREE.ShaderMaterial({
       uniforms: { ...uniforms, uWell: { value: 6.5 } },
       vertexShader: /* glsl */`
@@ -359,7 +362,7 @@ function init() {
         vec2 suv = uCenter + q / vec2(uAspect, 1.0);
         vec3 col = texture2D(tDiffuse, suv).rgb;
         // light piles up near the Einstein radius
-        col *= 1.0 + 0.6 * exp(-pow((r - E) / (E * 0.35), 2.0)) * uOn;
+        col *= 1.0 + 0.25 * exp(-pow((r - E) / (E * 0.35), 2.0)) * uOn;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -419,7 +422,7 @@ function init() {
   const mobileKeys = {
     top:        { pos: [0, 0.4, 13],  look: [0, 0, 0],     screen: [0.38, 0.7],  z: -5, size: 0.05,  view: 0.24, mix: 0.85 },
     stats:      { pos: [0, 0.6, 12],  look: [0, 0.5, 0],   screen: [0.3, 0.55],  z: -5, size: 0.045, view: 0.26, mix: 0.7 },
-    about:      { pos: [-1, 1.2, 12], look: [0, 0, 0],     screen: [0.35, 0.6],  z: -5, size: 0.045, view: 0.28, mix: 0.45 },
+    about:      { pos: [-1, 1.2, 12], look: [0, 0, 0],     screen: [0.55, 0.8],  z: -5, size: 0.04,  view: 0.28, mix: 0.45 },
     experience: { pos: [0, 3, 11],    look: [0, 0, -2],    screen: [0, 0.1],     z: -8, size: 0.05,  view: 1.2,  mix: 0.2 },
     projects:   { pos: [1, 0.4, 13],  look: [0, 0.5, 0],   screen: [0.3, 0.68],  z: -5, size: 0.045, view: 0.26, mix: 1.0 },
     skills:     { pos: [0, 5, 19],    look: [0, 0, 0],     screen: [0, -0.15],   z: -3, size: 0.04,  view: 0.32, mix: 0.0 },
@@ -496,8 +499,10 @@ function init() {
   /* ---------- Input ---------- */
   const mouse = new THREE.Vector2();
   const mouseS = new THREE.Vector2();
+  let lastPointer = 0;
   addEventListener('pointermove', (e) => {
     mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+    lastPointer = performance.now();
   }, { passive: true });
 
   let lastY = scrollY, vel = 0, burst = 0;
@@ -514,13 +519,16 @@ function init() {
     measure();
   });
   addEventListener('load', measure);
-  new ResizeObserver(() => measure()).observe(document.body);
+  let measureQueued = 0;
+  new ResizeObserver(() => {
+    if (!measureQueued) measureQueued = requestAnimationFrame(() => { measureQueued = 0; measure(); });
+  }).observe(document.body);
 
   /* ---------- Loop ---------- */
   const clock = new THREE.Clock();
   const timeScale = reduceMotion ? 0.15 : 1;
   let elapsed = 0, running = true, first = true;
-  let perfFrames = 0, perfTime = 0, tuned = false;
+  let perfTime = 0, perfExpected = 0, tuned = false, lastFrame = 0;
   const ndc = new THREE.Vector3(), edge = new THREE.Vector3(), up = new THREE.Vector3(), toHole = new THREE.Vector3(), fwd = new THREE.Vector3();
 
   document.addEventListener('visibilitychange', () => {
@@ -528,19 +536,25 @@ function init() {
     if (running) { clock.getDelta(); requestAnimationFrame(tick); }
   });
 
-  function tick() {
+  function tick(now) {
     if (!running) return;
+    // Battery and GPU: the scene moves slowly, so phones always, and desktops while nothing
+    // is scrolling or moving, draw 30 frames a second instead of 60.
+    const idle = vel < 0.02 && burst < 0.02 && now - lastPointer > 400;
+    const gap = isMobile || idle ? 1000 / 31 : 0;
+    if (now - lastFrame < gap) { requestAnimationFrame(tick); return; }
+    lastFrame = now;
+
     const raw = clock.getDelta();
     const dt = Math.min(raw, 0.05);
 
-    // adaptive quality: if the first seconds run slow on a high-DPI screen, render fewer pixels
+    // adaptive quality: if the first seconds run well below the target frame rate, render fewer pixels
     if (!tuned && raw < 0.5) {
-      perfFrames++; perfTime += raw;
+      perfTime += raw; perfExpected += Math.max(gap, 1000 / 60) / 1000;
       if (perfTime > 2.5) {
         tuned = true;
-        const fps = perfFrames / perfTime;
         const pr = renderer.getPixelRatio();
-        if (fps < 48 && pr > 1) {
+        if (perfTime / perfExpected > 1.4 && pr > 1) {
           const next = Math.max(1, pr * 0.7);
           renderer.setPixelRatio(next);
           composer.setPixelRatio(next);
@@ -606,9 +620,13 @@ function init() {
     const len = 0.4 + v * 9;
     for (let i = 0; i < S; i++) {
       const s = streaks[i];
-      s.z += dt * timeScale * (6 + v * 120) * s.s;
+      s.z += dt * timeScale * (1.2 + v * 50) * s.s;
       if (s.z > 14) s.z = -120 - Math.random() * 20;
-      sPos.set([s.x, s.y, s.z, s.x, s.y, s.z - len * s.s], i * 6);
+      const o = i * 6;
+      sPos[o] = sPos[o + 3] = s.x;
+      sPos[o + 1] = sPos[o + 4] = s.y;
+      sPos[o + 2] = s.z;
+      sPos[o + 5] = s.z - len * s.s;
     }
     streakGeo.attributes.position.needsUpdate = true;
     streakMat.opacity = 0.05 + v * 0.7;

@@ -16,12 +16,35 @@ Live: https://securewithharshitrajput.github.io/
 ```
 index.html        page content
 css/style.css     styles
+js/boot.js        runs first: frame guard, service worker registration
 js/scene.js       Three.js scene and scroll choreography
 js/ui.js          interface effects
-assets/           favicon
+sw.js             service worker (caching)
+assets/           favicon and portrait (WebP sizes with a JPEG fallback)
 404.html          not-found page
+.well-known/      security.txt
 .nojekyll         serve files as-is on GitHub Pages
 ```
+
+## Security
+
+A static site has no server code, database or login, so most of the OWASP Top 10 has nothing to attack. What is covered:
+
+- **A01 Broken access control:** nothing private is in the repo. No secrets, no phone number, no CV file.
+- **A02 Cryptographic failures:** HTTPS only. GitHub Pages enforces it and sends HSTS, and the CSP upgrades any stray `http://` request.
+- **A03 Injection (XSS):** a strict Content-Security-Policy. No inline scripts or styles, no `eval`. The one inline block, the import map, is allowed by hash. The page reads no user input, URL or storage into the DOM.
+- **A05 Security misconfiguration:** GitHub Pages can't set custom headers, so the CSP and referrer policy are meta tags. `js/boot.js` stops the page from rendering inside another site's frame (clickjacking).
+- **A06 Vulnerable components, A08 integrity failures:** three.js is pinned to 0.169.0. Every module is checked against a SHA-256 hash in the import map, so a tampered CDN file is refused.
+- **A07, A10:** no accounts and no server-side requests, so these don't apply.
+- Outbound links use `rel="noopener noreferrer"`. `/.well-known/security.txt` says where to report issues.
+
+When you change the inline import map in `index.html`, update its `sha256-` hash in the CSP.
+
+## Caching and memory
+
+- `sw.js` caches pages network-first (new deploys show at once), the pinned three.js cache-first, and CSS, JS, images and fonts stale-while-revalidate. Bump `VERSION` in `sw.js` and the `?v=` numbers in `index.html` on each release.
+- The portrait comes in several sizes (`srcset`), lazy-loaded.
+- The 3D scene caps its pixel ratio, uses fewer vertices and particles on phones, and draws 30 frames a second on phones and when nothing is moving. It pauses when the tab is hidden and lowers its resolution on slow devices.
 
 ## Run locally
 

@@ -227,19 +227,24 @@ function setupCursor() {
   const root = $('.cursor');
   const dot = $('.cursor__dot');
   const ring = $('.cursor__ring');
-  let x = -100, y = -100, rx = -100, ry = -100;
-  addEventListener('pointermove', (e) => { x = e.clientX; y = e.clientY; }, { passive: true });
+  let x = -100, y = -100, rx = -100, ry = -100, moving = false;
+  // the cursor only animates while it is catching up, instead of running every frame forever
+  function loop() {
+    rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
+    dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+    if (Math.abs(x - rx) + Math.abs(y - ry) > 0.2) requestAnimationFrame(loop);
+    else moving = false;
+  }
+  addEventListener('pointermove', (e) => {
+    x = e.clientX; y = e.clientY;
+    if (!moving) { moving = true; requestAnimationFrame(loop); }
+  }, { passive: true });
   addEventListener('pointerdown', () => root.classList.add('is-down'));
   addEventListener('pointerup', () => root.classList.remove('is-down'));
   document.addEventListener('pointerover', (e) => {
     root.classList.toggle('is-hover', !!e.target.closest('a, button, [data-tilt]'));
   });
-  (function loop() {
-    rx += (x - rx) * 0.18; ry += (y - ry) * 0.18;
-    dot.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-    requestAnimationFrame(loop);
-  })();
 }
 
 /* ---------- Skills tag sphere ---------- */

@@ -1,0 +1,5 @@
+# Found a security issue on this site? Please report it privately.
+Contact: mailto:securewithharshitrajput@gmail.com
+Expires: 2027-12-18T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://securewithharshitrajput.github.io/.well-known/security.txt
