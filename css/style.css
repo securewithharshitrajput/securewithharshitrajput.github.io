@@ -549,3 +549,21 @@ main > section, .footer { overflow-x: clip; }
   .js [data-reveal] { opacity: 1; transform: none; }
   .fx-noise { display: none; }
 }
+
+/* ---------- Phones: smooth scrolling ----------
+   A blurred panel has to re-blur the moving 3D background on every frame, and with many panels on
+   screen that is what made scrolling stutter on phones. Here panels are solid and a little more
+   opaque instead: nearly the same look, a fraction of the work, and text reads even better. */
+@media (max-width: 860px), (pointer: coarse) {
+  .panel, .eyebrow, .terminal, .stat, .focus li, .footer, .nav.is-scrolled, .nav__links {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  :root { --panel: rgba(8, 11, 20, 0.88); }
+  .terminal { background: linear-gradient(180deg, rgba(0, 229, 255, .06), transparent 30%), rgba(6, 9, 16, .9); }
+  .stat { background: rgba(7, 10, 18, .9); }
+  .focus li { background: rgba(7, 10, 18, .86); }
+  .nav.is-scrolled, .footer { background: rgba(5, 6, 10, .94); }
+  .nav { transition: background .4s, padding .4s; }
+  .sphere::after { filter: none; }
+  .fx-vignette { display: none; }   /* the 3D scene already darkens its edges */
+}

@@ -63,14 +63,15 @@ function init() {
   // change when a phone's address bar slides in and out while scrolling. Only a real resize changes it.
   let VW = canvas.clientWidth || innerWidth, VH = canvas.clientHeight || innerHeight;
 
-  // Resolution adapts to each screen: the device's own sharpness on phones (up to 3x; 2x on phones with
-  // 4 GB of memory or less) and on desktops (up to 2x), but never more than 4K (3840 x 2160 pixels) in
-  // total. If a device can't keep its frame rate, `quality` steps it down on its own (see tick()).
+  // Resolution adapts to each screen: up to 2.5x on phones (2x on phones with 4 GB of memory or less;
+  // with the glow on top, more is not visible on a phone but costs smoothness) and up to 2x on desktops,
+  // never more than 4K (3840 x 2160 pixels) in total. If a device can't keep its frame rate,
+  // `quality` steps it down on its own (see tick()).
   const MAX_PIXELS = 3840 * 2160;
   const lowMemory = (navigator.deviceMemory || 8) <= 4;
   let quality = 1;
   function pickDPR() {
-    const cap = Math.min(window.devicePixelRatio || 1, isMobile ? (lowMemory ? 2 : 3) : 2);
+    const cap = Math.min(window.devicePixelRatio || 1, isMobile ? (lowMemory ? 2 : 2.5) : 2);
     const budget = Math.sqrt(MAX_PIXELS / (VW * VH));
     return Math.max(1, Math.min(cap, budget) * quality);
   }
@@ -392,6 +393,12 @@ function init() {
 
   const BLOOM = isMobile ? 0.75 : 0.9;
   const bloom = new UnrealBloomPass(new THREE.Vector2(VW, VH), BLOOM, 0.55, 0.3);
+  if (isMobile) {
+    // The glow is soft anyway, so on phones it is worked out at half resolution: about a quarter of
+    // the work for the same look
+    const setBloomSize = bloom.setSize.bind(bloom);
+    bloom.setSize = (w, h) => setBloomSize(Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(h / 2)));
+  }
   composer.addPass(bloom);
 
   const finalPass = new ShaderPass({
@@ -520,11 +527,15 @@ function init() {
   /* ---------- Input ---------- */
   const mouse = new THREE.Vector2();
   const mouseS = new THREE.Vector2();
-  let lastPointer = 0;
+  let lastInput = 0;
   addEventListener('pointermove', (e) => {
     mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    lastPointer = performance.now();
+    lastInput = performance.now();
   }, { passive: true });
+  // a finger on the screen or any scroll switches to full frame rate straight away
+  const wake = () => { lastInput = performance.now(); };
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('touchstart', wake, { passive: true });
 
   let lastY = scrollY, vel = 0, burst = 0;
   addEventListener('scene-burst', () => { burst = 1; });
@@ -552,7 +563,7 @@ function init() {
   const clock = new THREE.Clock();
   const timeScale = reduceMotion ? 0.15 : 1;
   let elapsed = 0, running = true, first = true;
-  let perfTime = 0, perfExpected = 0, slowWindows = 0, lastFrame = 0;
+  let perfTime = 0, perfExpected = 0, slowWindows = 0, lastFrame = 0, gliding = false;
   function applyDPR() {
     DPR = pickDPR();
     renderer.setPixelRatio(DPR);
@@ -569,10 +580,11 @@ function init() {
 
   function tick(now) {
     if (!running) return;
-    // Battery and GPU: the scene moves slowly, so phones always, and desktops while nothing
-    // is scrolling or moving, draw 30 frames a second instead of 60.
-    const idle = vel < 0.02 && burst < 0.02 && now - lastPointer > 400;
-    const gap = isMobile || idle ? 1000 / 31 : 0;
+    // Smooth while anything moves, light when still: while you scroll or touch, or the camera is
+    // still gliding to its next spot, phones draw 60 frames a second (also on 120 Hz screens) and
+    // desktops draw at the screen's rate. When everything is still, 30 a second saves battery.
+    const idle = !gliding && vel < 0.02 && burst < 0.02 && now - lastInput > 600;
+    const gap = idle ? 1000 / 31 : (isMobile ? 1000 / 62 : 0);
     if (now - lastFrame < gap) { requestAnimationFrame(tick); return; }
     lastFrame = now;
 
@@ -630,6 +642,8 @@ function init() {
     tilt.rotation.x = current.view - elev + mouseS.y * 0.05;
     tilt.rotation.z = -0.12 + mouseS.x * 0.05;
     uniforms.uBH.value.copy(current.bh);
+    gliding = current.pos.distanceToSquared(target.pos) > 1e-4 || current.bh.distanceToSquared(target.bh) > 1e-4
+      || Math.abs(current.scale - target.scale) > 1e-3;
 
     halo.position.copy(current.bh);
     halo.quaternion.copy(camera.quaternion);
