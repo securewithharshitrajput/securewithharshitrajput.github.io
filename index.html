@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harshit Rajput | Security Engineer: Detection, SIEM &amp; Cloud Security</title>
+<meta name="description" content="Harshit Rajput is a security engineer in Bhopal, India, working on detection engineering, SIEM, cloud security and VAPT. Builder of KGuard, Hellhound, Falcon and tdl-addon-scanner.">
+<meta name="author" content="Harshit Rajput">
+<meta name="theme-color" content="#05060a">
+<link rel="canonical" href="https://securewithharshitrajput.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://securewithharshitrajput.github.io/">
+<meta property="og:title" content="Harshit Rajput | Security Engineer">
+<meta property="og:description" content="Detection engineering, SIEM, cloud security and VAPT. Open-source tools: KGuard, Hellhound, Falcon, tdl-addon-scanner.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script>
+  document.documentElement.classList.add('js');
+  // Safety net: if the UI script never starts, show the page without effects
+  setTimeout(function () {
+    if (!window.__uiReady) {
+      document.documentElement.classList.remove('js');
+      var l = document.getElementById('loader'); if (l) l.remove();
+    }
+  }, 6000);
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Harshit Rajput",
+  "jobTitle": "Security Engineer",
+  "address": { "@type": "PostalAddress", "addressLocality": "Bhopal", "addressCountry": "IN" },
+  "url": "https://securewithharshitrajput.github.io/",
+  "sameAs": [
+    "https://github.com/securewithharshitrajput",
+    "https://www.linkedin.com/in/securewithharshitrajput"
+  ]
+}
+</script>
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Boot loader -->
+<div id="loader" aria-hidden="true">
+  <div class="loader__box">
+    <div class="loader__bar"><span></span><span></span><span></span><em>secure-boot</em></div>
+    <pre class="loader__log" id="loaderLog"></pre>
+    <div class="loader__progress"><i id="loaderProgress"></i></div>
+  </div>
+</div>
+
+<!-- WebGL scene -->
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="fx-vignette" aria-hidden="true"></div>
+<div class="fx-noise" aria-hidden="true"></div>
+<div class="fx-scan" aria-hidden="true"></div>
+
+<!-- Custom cursor (desktop) -->
+<div class="cursor" aria-hidden="true"><div class="cursor__dot"></div><div class="cursor__ring"></div></div>
+
+<!-- Navigation -->
+<header class="nav" id="nav">
+  <a class="nav__logo" href="#top" aria-label="Harshit Rajput, back to top">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M16 2 28 8v8c0 7-5 12-12 14C9 28 4 23 4 16V8z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 10v12M21 10v12M11 16h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span>harshit<b>.sec</b></span>
+  </a>
+  <nav aria-label="Sections">
+    <ul class="nav__links" id="navLinks">
+      <li><a href="#about">About</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#projects">Tools</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+  <button class="nav__toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu"><span></span><span></span></button>
+  <div class="nav__progress" aria-hidden="true"><i id="scrollProgress"></i></div>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <div class="wrap hero__grid">
+      <div class="hero__copy">
+        <p class="eyebrow" data-reveal><span class="pulse"></span> security engineer &middot; bhopal, india</p>
+        <h1 class="hero__title" aria-label="Harshit Rajput">
+          <span class="line" data-scramble>HARSHIT</span>
+          <span class="line line--outline" data-scramble>RAJPUT</span>
+        </h1>
+        <p class="hero__role" data-reveal>Detection <i>/</i> SIEM <i>/</i> Cloud Security <i>/</i> VAPT</p>
+        <p class="hero__lead" data-reveal>Most scanners I used gave me hundreds of results and very few answers, so I started building tools that tell you what actually matters.</p>
+        <div class="hero__cta" data-reveal>
+          <a class="btn btn--primary" href="#projects" data-magnetic><span>See my tools</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+          <a class="btn btn--ghost" href="#contact" data-magnetic><span>Get in touch</span></a>
+        </div>
+      </div>
+
+      <div class="terminal" data-reveal data-tilt aria-label="Terminal summary">
+        <div class="terminal__bar"><span></span><span></span><span></span><em>harshit@sec: ~</em></div>
+        <pre class="terminal__body" id="heroTerminal"><span class="t-p">harshit@sec:~$</span> whoami
+security engineer · 1.5+ years
+<span class="t-p">harshit@sec:~$</span> cat focus.txt
+detection engineering · siem (wazuh)
+cloud security (aws) · vapt · api security
+<span class="t-p">harshit@sec:~$</span> ls ~/tools
+<span class="t-c">kguard  hellhound  falcon  tdl-addon-scanner</span>
+<span class="t-p">harshit@sec:~$</span> <span class="caret"></span></pre>
+      </div>
+    </div>
+    <a class="scroll-hint" href="#stats" aria-label="Scroll to the next section"><span>scroll</span><i></i></a>
+  </section>
+
+  <!-- STATS -->
+  <section class="stats" id="stats" aria-label="Key numbers">
+    <div class="wrap stats__grid">
+      <div class="stat" data-reveal>
+        <b><span data-count="1.5" data-decimals="1">1.5</span>+</b>
+        <span>years in security, across detection, cloud and pentesting</span>
+      </div>
+      <div class="stat" data-reveal>
+        <b><span data-count="45">45</span>+</b>
+        <span>API routes covered in a VAPT I led at Cosstech</span>
+      </div>
+      <div class="stat" data-reveal>
+        <b><span data-count="10">10</span>/10</b>
+        <span>host attack vectors caught by KGuard on AWS EC2</span>
+      </div>
+      <div class="stat stat--red" data-reveal>
+        <b><span data-count="0" data-from="3630">0</span></b>
+        <span>false positives from Hellhound, where ffuf raised 3,630</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section" id="about">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="kicker" data-reveal>01 <i></i> about</p>
+        <h2 data-scramble>I break things, then build what catches them.</h2>
+      </header>
+      <div class="about__grid">
+        <div class="panel about__text" data-reveal>
+          <p>I'm a security engineer with <strong>1.5+ years</strong> across detection engineering, cloud security and penetration testing.</p>
+          <p>Today I'm a <strong>Cloud Security Engineer at Cosstech Solutions</strong> in Bhopal, where I led VAPT of our cloud platform and hardened how it handles logins and input. Before that, at <strong>BlueCS</strong>, I wrote Wazuh SIEM detection rules for endpoint IOCs and locked down AWS.</p>
+          <p>In my own time I build open-source security tools in <strong>Go and Python</strong>. Each README says what the tool can't do as clearly as what it can.</p>
+          <p class="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 6v6c0 5-4 9-9 10-5-1-9-5-9-10V6z" fill="none" stroke="currentColor" stroke-width="2"/></svg> Everything I build is for authorised testing only.</p>
+        </div>
+        <ul class="focus" data-reveal>
+          <li><span>01</span><div><b>Detection &amp; SIEM</b><p>Wazuh rules, log analysis, IOCs, MITRE ATT&amp;CK mapping and eBPF runtime detection.</p></div></li>
+          <li><span>02</span><div><b>Cloud security</b><p>Least-privilege IAM, GuardDuty, WAF, KMS, private S3 and tight security groups on AWS.</p></div></li>
+          <li><span>03</span><div><b>VAPT &amp; API security</b><p>Web and API testing with Burp Suite, Nmap and Metasploit, reported by OWASP Top 10 and CVSS.</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE -->
+  <section class="section" id="experience">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="kicker" data-reveal>02 <i></i> experience</p>
+        <h2 data-scramble>Where I've worked</h2>
+      </header>
+      <ol class="timeline">
+        <li class="job panel" data-reveal data-tilt>
+          <div class="job__meta"><span class="job__date">Aug 2026 to Present</span><span class="job__loc">Bhopal, India</span></div>
+          <h3>Cloud Security Engineer</h3>
+          <p class="job__org">Cosstech Solutions India Pvt. Ltd.</p>
+          <ul>
+            <li>Led VAPT of the company's cloud-hosted platform across <b>45+ API routes</b> and drove remediation of NoSQL injection, stored XSS and error disclosure findings.</li>
+            <li>Investigated an API rate-limit bypass, traced it to <b>X-Forwarded-For header spoofing</b> and fixed it. Mapped the production attack surface with Hellhound (170+ endpoints, SARIF and CSV findings).</li>
+            <li>Hardened authentication and input handling: moved plaintext passwords to <b>bcrypt</b>, put JWT sessions in HttpOnly, Secure, SameSite cookies, deployed a Content Security Policy and added per-IP rate limits on file uploads.</li>
+          </ul>
+        </li>
+        <li class="job panel" data-reveal data-tilt>
+          <div class="job__meta"><span class="job__date">Aug 2025 to Jul 2026</span><span class="job__loc">Bhopal, India</span></div>
+          <h3>Cyber Security Engineer</h3>
+          <p class="job__org">BlueCS Ltd</p>
+          <ul>
+            <li>Wrote <b>Wazuh SIEM detection rules</b> for endpoint Indicators of Compromise (IOCs), cutting Mean Time to Detect.</li>
+            <li>Built an AI-driven pipeline with <b>AWS Lambda and Amazon Rekognition</b> that screens and sanitizes user-generated content.</li>
+            <li>Hardened AWS: least-privilege IAM, private S3, tighter security groups, GuardDuty threat detection, WAF and KMS.</li>
+          </ul>
+        </li>
+        <li class="job panel" data-reveal data-tilt>
+          <div class="job__meta"><span class="job__date">May 2024 to Oct 2024</span><span class="job__loc">Bhopal, India</span></div>
+          <h3>Network and Cybersecurity Trainee</h3>
+          <p class="job__org">Cybersmith SECURE LLP</p>
+          <ul>
+            <li>Assessed web applications and internal networks with <b>Nmap, Burp Suite and Wireshark</b> to find exploitable attack vectors.</li>
+            <li>Wrote remediation reports aligned with OWASP Top 10 and prioritized findings by CVSS score.</li>
+          </ul>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="section section--red" id="projects">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="kicker" data-reveal>03 <i></i> open-source tools</p>
+        <h2 data-scramble>Tools that tell you what matters</h2>
+        <p class="section__sub" data-reveal>Built in my own time, tested against real targets, and honest about their limits.</p>
+      </header>
+
+      <div class="projects">
+        <article class="project panel" data-reveal data-tilt>
+          <div class="project__glare" aria-hidden="true"></div>
+          <div class="project__top">
+            <span class="project__idx">01</span>
+            <span class="project__lang">Go &middot; C &middot; eBPF</span>
+          </div>
+          <h3>KGuard</h3>
+          <p class="project__tag">eBPF threat detection agent for Linux</p>
+          <p>28 eBPF kernel programs watch process, file, network, privilege and container escape activity. KGuard links small events into multi-step attack chains, with YAML rules mapped to MITRE ATT&amp;CK.</p>
+          <ul class="project__proof">
+            <li><b>10/10</b> host attack vectors caught on AWS EC2 (kernels 6.8 and 7.0)</li>
+            <li><b>1,000/1,000</b> credential access attempts with zero event loss, after I traced and fixed a ring buffer bug that dropped 637 events</li>
+            <li>SHA-256 hash-chained, tamper-evident audit logs; deploys on Kubernetes with Helm and a DaemonSet; CIS, PCI DSS and SOC 2 reports</li>
+          </ul>
+          <div class="project__foot">
+            <ul class="chips"><li>detection engineering</li><li>runtime security</li><li>kubernetes</li><li>mitre att&amp;ck</li></ul>
+            <a class="link-arrow" href="https://github.com/securewithharshitrajput/kguard" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
+          </div>
+        </article>
+
+        <article class="project panel" data-reveal data-tilt>
+          <div class="project__glare" aria-hidden="true"></div>
+          <div class="project__top">
+            <span class="project__idx">02</span>
+            <span class="project__lang">Go &middot; GitHub Actions &middot; SARIF</span>
+          </div>
+          <h3>Hellhound</h3>
+          <p class="project__tag">Calibrated web reconnaissance</p>
+          <p>Learns each site's "not found" page first, so you only see real hits. Flags exposed .env and .git files, private keys, open redirects and CORS misconfigurations by severity.</p>
+          <ul class="project__proof">
+            <li><b>0</b> false positives where ffuf raised <b>3,630</b></li>
+            <li><b>11/11</b> single-page app endpoints found, against 4/11</li>
+            <li>Exports SARIF 2.1.0; 240+ unit and fuzz tests across 17 releases</li>
+          </ul>
+          <div class="project__foot">
+            <ul class="chips"><li>recon</li><li>web security</li><li>fuzzing</li><li>bug bounty</li></ul>
+            <a class="link-arrow" href="https://github.com/securewithharshitrajput/hellhound" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
+          </div>
+        </article>
+
+        <article class="project panel" data-reveal data-tilt>
+          <div class="project__glare" aria-hidden="true"></div>
+          <div class="project__top">
+            <span class="project__idx">03</span>
+            <span class="project__lang">Go &middot; OpenAPI</span>
+          </div>
+          <h3>Falcon</h3>
+          <p class="project__tag">Authenticated API fuzzer</p>
+          <p>Give it an OpenAPI spec and two test accounts, and it finds IDOR, broken auth and tokens the server never really checks. A free Go alternative to an authenticated commercial scanner.</p>
+          <ul class="project__proof">
+            <li>Targets the top risk in the <b>OWASP API Security Top 10 (2023)</b></li>
+            <li>Tests access across two accounts, not one</li>
+          </ul>
+          <div class="project__foot">
+            <ul class="chips"><li>api security</li><li>idor</li><li>broken auth</li><li>pentesting</li></ul>
+            <a class="link-arrow" href="https://github.com/securewithharshitrajput/falcon" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
+          </div>
+        </article>
+
+        <article class="project panel" data-reveal data-tilt>
+          <div class="project__glare" aria-hidden="true"></div>
+          <div class="project__top">
+            <span class="project__idx">04</span>
+            <span class="project__lang">Python</span>
+          </div>
+          <h3>tdl-addon-scanner</h3>
+          <p class="project__tag">Static analysis for Tally add-ons</p>
+          <p>Checks Tally TDL add-ons for data exfiltration, autorun and obfuscation before you install them, and says in plain English whether one can send your books out.</p>
+          <ul class="project__proof">
+            <li><b>26/26</b> harmful samples caught</li>
+            <li><b>106</b> tests running in CI</li>
+          </ul>
+          <div class="project__foot">
+            <ul class="chips"><li>malware detection</li><li>static analysis</li><li>deobfuscation</li></ul>
+            <a class="link-arrow" href="https://github.com/securewithharshitrajput/tdl-addon-scanner" target="_blank" rel="noopener">GitHub <span aria-hidden="true">&#8599;</span></a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="section" id="skills">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="kicker" data-reveal>04 <i></i> skills</p>
+        <h2 data-scramble>What I work with</h2>
+      </header>
+      <div class="skills__grid">
+        <div class="sphere" id="tagSphere" aria-hidden="true"></div>
+        <div class="skills__lists">
+          <div class="skillset panel" data-reveal>
+            <h3>Detection &amp; Response</h3>
+            <ul class="chips"><li>SIEM (Wazuh)</li><li>Log Analysis</li><li>Incident Response</li><li>Threat Hunting</li><li>IOCs</li><li>MITRE ATT&amp;CK</li><li>EDR</li><li>Detection Engineering</li><li>eBPF</li><li>MITRE CALDERA</li><li>Atomic Red Team</li><li>Threat Modeling</li></ul>
+          </div>
+          <div class="skillset panel" data-reveal>
+            <h3>Cloud Security</h3>
+            <ul class="chips"><li>AWS IAM</li><li>GuardDuty</li><li>WAF</li><li>Shield</li><li>KMS</li><li>EC2</li><li>S3</li><li>Lambda</li><li>Security Groups</li><li>Least Privilege</li><li>Secrets Management</li><li>SSL/TLS</li></ul>
+          </div>
+          <div class="skillset panel" data-reveal>
+            <h3>Offensive &amp; VAPT</h3>
+            <ul class="chips"><li>Penetration Testing</li><li>API Security</li><li>OWASP Top 10</li><li>Burp Suite</li><li>Metasploit</li><li>Nmap</li><li>ffuf</li><li>CVSS</li><li>JWT</li><li>Secure Code Review</li><li>Vulnerability Management</li></ul>
+          </div>
+          <div class="skillset panel" data-reveal>
+            <h3>Linux, Build &amp; Compliance</h3>
+            <ul class="chips"><li>RHEL</li><li>Kali</li><li>SELinux</li><li>iptables</li><li>Wireshark</li><li>Bash</li><li>Go</li><li>Python</li><li>C</li><li>Kubernetes</li><li>Helm</li><li>GitHub Actions</li><li>CIS Benchmarks</li><li>PCI DSS</li><li>SOC 2</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EDUCATION -->
+  <section class="section section--tight" id="education">
+    <div class="wrap">
+      <header class="section__head">
+        <p class="kicker" data-reveal>05 <i></i> education</p>
+        <h2 data-scramble>Education &amp; certifications</h2>
+      </header>
+      <div class="edu__grid">
+        <div class="panel edu" data-reveal data-tilt>
+          <span class="edu__date">2021 to 2025</span>
+          <h3>B.Tech in Computer Science and Engineering (Cybersecurity)</h3>
+          <p>Oriental College of Technology (RGPV), Bhopal</p>
+        </div>
+        <div class="panel edu" data-reveal data-tilt>
+          <span class="edu__date">Dec 2022</span>
+          <h3>Cyber Hygiene Practices</h3>
+          <p>MeitY, ISEA</p>
+        </div>
+        <div class="panel edu" data-reveal data-tilt>
+          <span class="edu__date">Jun 2024</span>
+          <h3>Linux: User Ownership and Permissions for DevOps</h3>
+          <p>Certification</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="section contact" id="contact">
+    <div class="wrap">
+      <div class="contact__card panel" data-reveal>
+        <p class="kicker">06 <i></i> contact</p>
+        <h2 data-scramble>Let's talk security.</h2>
+        <p class="contact__lead">Open to SOC, detection engineering and cloud security roles, and to authorised web and API pentests.</p>
+        <div class="contact__actions">
+          <a class="btn btn--primary btn--big" href="mailto:securewithharshitrajput@gmail.com" data-magnetic><span>securewithharshitrajput<wbr>@gmail.com</span></a>
+          <button class="btn btn--ghost" type="button" id="copyEmail" data-email="securewithharshitrajput@gmail.com" data-magnetic><span>Copy email</span></button>
+        </div>
+        <ul class="socials">
+          <li><a href="https://www.linkedin.com/in/securewithharshitrajput" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.5 8h4V23h-4V8zm7.5 0h3.8v2.05h.05c.53-1 1.84-2.05 3.8-2.05 4.06 0 4.8 2.67 4.8 6.15V23h-4v-7.7c0-1.84-.03-4.2-2.56-4.2-2.56 0-2.95 2-2.95 4.07V23H8V8z" fill="currentColor"/></svg><span>LinkedIn</span></a></li>
+          <li><a href="https://github.com/securewithharshitrajput" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" fill="currentColor"/></svg><span>GitHub</span></a></li>
+          <li><span class="socials__loc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>Bhopal, India</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__row">
+    <p>&copy; <span id="year">2026</span> Harshit Rajput</p>
+    <p class="footer__mono">built with three.js &middot; authorised testing only</p>
+    <a href="#top" class="footer__top">back to top &uarr;</a>
+  </div>
+</footer>
+
+<script type="module" src="js/scene.js"></script>
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>
