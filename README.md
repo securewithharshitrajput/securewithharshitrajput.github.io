@@ -44,7 +44,9 @@ When you change the inline import map in `index.html`, update its `sha256-` hash
 
 - `sw.js` caches pages network-first (new deploys show at once), the pinned three.js cache-first, and CSS, JS, images and fonts stale-while-revalidate. Bump `VERSION` in `sw.js` and the `?v=` numbers in `index.html` on each release.
 - The portrait comes in several sizes (`srcset`), lazy-loaded.
-- The 3D scene caps its pixel ratio, uses fewer vertices and particles on phones, and draws 30 frames a second on phones and when nothing is moving. It pauses when the tab is hidden and lowers its resolution on slow devices.
+- The 3D scene renders at each screen's own sharpness, up to 4K (3840 x 2160 pixels) and never more: up to 3x on phones (2x on phones with 4 GB of memory or less), up to 2x on desktops. If a device can't keep its frame rate, it steps its resolution down on its own.
+- It uses fewer vertices and particles on phones and draws 30 frames a second on phones and when nothing is moving. It pauses when the tab is hidden.
+- On phones the background is sized to the full screen, so it doesn't jump when the address bar hides or shows while scrolling.
 
 ## Run locally
 

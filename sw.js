@@ -7,7 +7,7 @@
    Only GET requests, only our own origin plus the two CDNs above, and only complete,
    non-opaque responses are stored. Bump VERSION to drop every old cache.
    ========================================================= */
-const VERSION = '2026-12-19-1';
+const VERSION = '2026-12-19-2';
 const CACHE = `hr-${VERSION}`;
 const PRECACHE = ['/', '/404.html', '/assets/favicon.svg'];
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.169.0/';

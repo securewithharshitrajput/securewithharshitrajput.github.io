@@ -55,8 +55,10 @@ strong, b { font-weight: 600; color: #fff; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
 
 /* ---------- WebGL layer & FX ---------- */
+/* Sized to the large viewport (screen height with the address bar hidden), so it stays put while a
+   phone's address bar slides in and out during scrolling, instead of resizing and jumping. */
 #scene {
-  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0;
+  position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: 0;
   display: block; background: radial-gradient(1200px 800px at 70% 30%, #0c1a2b 0%, var(--bg) 60%);
 }
 .no-webgl #scene {
@@ -84,6 +86,8 @@ strong, b { font-weight: 600; color: #fff; }
 }
 
 main, .footer, .nav { position: relative; z-index: 2; }
+/* Nothing may stick out sideways: some phone browsers zoom the whole page out to fit it */
+main > section, .footer { overflow-x: clip; }
 
 /* ---------- Loader ---------- */
 #loader { display: none; }
@@ -531,6 +535,11 @@ main, .footer, .nav { position: relative; z-index: 2; }
   .sphere__tag { font-size: 12px; }
   .scroll-hint { display: none; }
   .fx-scan { display: none; }
+}
+
+/* Phones: no film grain overlay. On a small screen it reads as dirty dots over the text. */
+@media (max-width: 860px), (pointer: coarse) {
+  .fx-noise { display: none; }
 }
 
 /* ---------- Reduced motion ---------- */

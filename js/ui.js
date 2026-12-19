@@ -269,9 +269,19 @@ function setupSphere() {
     return [Math.cos(th) * r, y, Math.sin(th) * r];
   });
   let sizes = tags.map((t) => [t.offsetWidth, t.offsetHeight]);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizes = tags.map((t) => [t.offsetWidth, t.offsetHeight]); });
-  let R = box.clientWidth * 0.4;
-  addEventListener('resize', () => { R = box.clientWidth * 0.4; sizes = tags.map((t) => [t.offsetWidth, t.offsetHeight]); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sizes = tags.map((t) => [t.offsetWidth, t.offsetHeight]); fitRadius(); });
+  // Radius: 40% of the box, but small enough that even the widest tag, scaled up at the front
+  // (up to 1.25x), stays inside the screen. Tags poking past the edge made phones zoom the page out.
+  let R = 0;
+  function fitRadius() {
+    const r = box.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const room = Math.min(cx, document.documentElement.clientWidth - cx);
+    const widest = Math.max(0, ...sizes.map((sz) => sz[0])) * 0.63;
+    R = Math.max(r.width * 0.2, Math.min(r.width * 0.4, room - widest - 8));
+  }
+  fitRadius();
+  addEventListener('resize', () => { sizes = tags.map((t) => [t.offsetWidth, t.offsetHeight]); fitRadius(); });
 
   let ax = 0.0016, ay = 0.0032;
   let tx = ax, ty = ay;

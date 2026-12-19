@@ -59,10 +59,24 @@ const NOISE = /* glsl */`
 function init() {
   /* ---------- Renderer, scenes, camera ---------- */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
-  // Memory: bloom and blur hide resolution, so render targets stay small (they are the biggest GPU allocation)
-  const DPR = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+  // The canvas's size comes from CSS (100lvh, the full screen with the address bar hidden), so it does not
+  // change when a phone's address bar slides in and out while scrolling. Only a real resize changes it.
+  let VW = canvas.clientWidth || innerWidth, VH = canvas.clientHeight || innerHeight;
+
+  // Resolution adapts to each screen: the device's own sharpness on phones (up to 3x; 2x on phones with
+  // 4 GB of memory or less) and on desktops (up to 2x), but never more than 4K (3840 x 2160 pixels) in
+  // total. If a device can't keep its frame rate, `quality` steps it down on its own (see tick()).
+  const MAX_PIXELS = 3840 * 2160;
+  const lowMemory = (navigator.deviceMemory || 8) <= 4;
+  let quality = 1;
+  function pickDPR() {
+    const cap = Math.min(window.devicePixelRatio || 1, isMobile ? (lowMemory ? 2 : 3) : 2);
+    const budget = Math.sqrt(MAX_PIXELS / (VW * VH));
+    return Math.max(1, Math.min(cap, budget) * quality);
+  }
+  let DPR = pickDPR();
   renderer.setPixelRatio(DPR);
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(VW, VH, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
 
@@ -70,7 +84,7 @@ function init() {
   scene.background = new THREE.Color('#030308');
   const holeScene = new THREE.Scene();      // the black hole itself, drawn on top
 
-  const camera = new THREE.PerspectiveCamera(isMobile ? 68 : 56, innerWidth / innerHeight, 0.1, 400);
+  const camera = new THREE.PerspectiveCamera(isMobile ? 68 : 56, VW / VH, 0.1, 400);
   camera.position.set(0, 0, 13);
 
   const SPIN = 0.035;  // disk rotation speed: very slow and heavy
@@ -241,7 +255,7 @@ function init() {
   holeScene.add(halo);
 
   /* ---------- Starfield tunnel ---------- */
-  const COUNT = isMobile ? 1600 : 4500;
+  const COUNT = isMobile ? 1100 : 4500;
   const LEN = 160;
   const tPos = new Float32Array(COUNT * 3);
   const tSeed = new Float32Array(COUNT);
@@ -278,7 +292,7 @@ function init() {
         float d = length(gl_PointCoord - 0.5);
         float a = 1.0 - smoothstep(0.0, 0.5, d);
         vec3 col = mix(vec3(0.85, 0.92, 1.0), palMid(), step(0.8, vSeed) * 0.8);
-        gl_FragColor = vec4(col * a * vFade * 0.85, 1.0);
+        gl_FragColor = vec4(col * a * vFade * ${isMobile ? '0.6' : '0.85'}, 1.0);
       }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   })));
@@ -315,7 +329,14 @@ function init() {
       fragmentShader: /* glsl */`
         varying vec2 vXZ; varying float vDip; varying float vDist;
         ${PALETTE}
-        float line(float x, float w){ float f = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.0, w, 0.5 - f); }
+        // anti-aliased: widen to at least one pixel (and dim to match), then fade out where lines get
+        // denser than the pixels, which is what showed up as crawling dots near the horizon
+        float line(float x, float w){
+          float d = 0.5 - abs(fract(x) - 0.5);
+          float fw = fwidth(x);
+          float a = (1.0 - smoothstep(0.0, w + fw, d)) * (w / (w + fw));
+          return a * (1.0 - smoothstep(0.2, 0.45, fw));
+        }
         void main(){
           vec2 g = vXZ / 2.4;
           float l = max(line(g.x, 0.04), line(g.y, 0.04));
@@ -335,7 +356,7 @@ function init() {
   /* ---------- Post-processing ---------- */
   const composer = new EffectComposer(renderer);
   composer.setPixelRatio(DPR);
-  composer.setSize(innerWidth, innerHeight);
+  composer.setSize(VW, VH);
   composer.addPass(new RenderPass(scene, camera));
 
   // Gravitational lensing of the background (thin-lens approximation) around the hole
@@ -344,7 +365,7 @@ function init() {
       tDiffuse: { value: null },
       uCenter: { value: new THREE.Vector2(0.5, 0.5) },
       uRs: { value: 0.06 },
-      uAspect: { value: innerWidth / innerHeight },
+      uAspect: { value: VW / VH },
       uOn: { value: 1 },
       uE: { value: 1.75 },
     },
@@ -370,14 +391,14 @@ function init() {
   composer.addPass(new OverlayPass(holeScene, camera));
 
   const BLOOM = isMobile ? 0.75 : 0.9;
-  const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), BLOOM, 0.55, 0.3);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(VW, VH), BLOOM, 0.55, 0.3);
   composer.addPass(bloom);
 
   const finalPass = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVel: { value: 0 }, uCenter: { value: new THREE.Vector2() }, uRs: { value: 0 }, uAspect: { value: 1 }, uOn: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uVel: { value: 0 }, uFx: { value: isMobile ? 0 : 1 }, uCenter: { value: new THREE.Vector2() }, uRs: { value: 0 }, uAspect: { value: 1 }, uOn: { value: 0 } },
     vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */`
-      uniform sampler2D tDiffuse; uniform float uTime; uniform float uVel;
+      uniform sampler2D tDiffuse; uniform float uTime; uniform float uVel; uniform float uFx;
       uniform vec2 uCenter; uniform float uRs; uniform float uAspect; uniform float uOn;
       varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -386,7 +407,7 @@ function init() {
         vec2 dir = uv - 0.5;
         float amt = 0.0015 + uVel * 0.011;
         float slice = step(0.986 - uVel * 0.05, h(vec2(floor(uv.y * 40.0), floor(uTime * 12.0))));
-        uv.x += slice * (h(vec2(uTime, uv.y)) - 0.5) * 0.035 * uVel;
+        uv.x += slice * (h(vec2(uTime, uv.y)) - 0.5) * 0.035 * uVel * uFx;
         vec3 col;
         col.r = texture2D(tDiffuse, uv + dir * amt).r;
         col.g = texture2D(tDiffuse, uv).g;
@@ -397,7 +418,7 @@ function init() {
         float lum = dot(col, vec3(0.299, 0.587, 0.114));
         col *= mix(1.0, 0.1, shadow * (1.0 - smoothstep(0.55, 1.5, lum)));
         col *= mix(0.5, 1.0, 1.0 - smoothstep(0.25, 0.95, length(dir)));
-        col += (h(uv * 900.0 + uTime) - 0.5) * 0.022;
+        col += (h(uv * 900.0 + uTime) - 0.5) * 0.022 * uFx;
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -434,16 +455,16 @@ function init() {
   // Turn a key's screen-space placement into a world position and scale for this viewport.
   const keyCam = new THREE.PerspectiveCamera();
   function placeKey(k) {
-    keyCam.fov = camera.fov; keyCam.aspect = innerWidth / innerHeight; keyCam.near = 0.1; keyCam.far = 400;
+    keyCam.fov = camera.fov; keyCam.aspect = VW / VH; keyCam.near = 0.1; keyCam.far = 400;
     keyCam.updateProjectionMatrix();
     keyCam.position.fromArray(k.pos);
     keyCam.lookAt(new THREE.Vector3().fromArray(k.look));
     keyCam.updateMatrixWorld();
     const ray = new THREE.Vector3(k.screen[0], k.screen[1], 0.5).unproject(keyCam).sub(keyCam.position).normalize();
     const w = keyCam.position.clone().addScaledVector(ray, (k.z - keyCam.position.z) / ray.z);
-    const pxPerUnit = (innerHeight / 2) / (w.distanceTo(keyCam.position) * Math.tan(THREE.MathUtils.degToRad(keyCam.fov / 2)));
+    const pxPerUnit = (VH / 2) / (w.distanceTo(keyCam.position) * Math.tan(THREE.MathUtils.degToRad(keyCam.fov / 2)));
     k.bh = [w.x, w.y, w.z];
-    k.scale = (k.size * innerHeight) / pxPerUnit;
+    k.scale = (k.size * VH) / pxPerUnit;
   }
 
   // On desktop, park the hero hole in the free space above the terminal, sized to fit it.
@@ -456,8 +477,8 @@ function init() {
     const space = r.top + scrollY - navH;
     if (space < 180) return;
     const k = desktopKeys.top;
-    k.screen = [((r.left + r.right) / 2) / innerWidth * 2 - 1, 1 - (navH + space * 0.5) / innerHeight * 2];
-    k.size = Math.min(0.11, (space * 0.19) / innerHeight);
+    k.screen = [((r.left + r.right) / 2) / VW * 2 - 1, 1 - (navH + space * 0.5) / VH * 2];
+    k.size = Math.min(0.11, (space * 0.19) / VH);
   }
 
   const ids = Object.keys(desktopKeys);
@@ -467,7 +488,7 @@ function init() {
       const el = document.getElementById(id);
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { id, y: r.top + scrollY - innerHeight * 0.35 };
+      return { id, y: r.top + scrollY - VH * 0.35 };
     }).filter(Boolean);
     if (anchors.length) anchors[0].y = 0;
     fitHero();
@@ -509,13 +530,16 @@ function init() {
   addEventListener('scene-burst', () => { burst = 1; });
 
   addEventListener('resize', () => {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
+    if (w === VW && h === VH) return;   // address bar or zoom: the canvas did not change, so nothing to redo
+    VW = w; VH = h;
     const nowMobile = matchMedia('(max-width: 820px)').matches;
     keys = nowMobile ? mobileKeys : desktopKeys;
-    camera.aspect = innerWidth / innerHeight;
+    camera.aspect = VW / VH;
     camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-    composer.setSize(innerWidth, innerHeight);
-    lensPass.uniforms.uAspect.value = innerWidth / innerHeight;
+    renderer.setSize(VW, VH, false);
+    applyDPR();
+    lensPass.uniforms.uAspect.value = VW / VH;
     measure();
   });
   addEventListener('load', measure);
@@ -528,7 +552,14 @@ function init() {
   const clock = new THREE.Clock();
   const timeScale = reduceMotion ? 0.15 : 1;
   let elapsed = 0, running = true, first = true;
-  let perfTime = 0, perfExpected = 0, tuned = false, lastFrame = 0;
+  let perfTime = 0, perfExpected = 0, slowWindows = 0, lastFrame = 0;
+  function applyDPR() {
+    DPR = pickDPR();
+    renderer.setPixelRatio(DPR);
+    composer.setPixelRatio(DPR);
+    composer.setSize(VW, VH);
+    uniforms.uPixel.value = DPR;
+  }
   const ndc = new THREE.Vector3(), edge = new THREE.Vector3(), up = new THREE.Vector3(), toHole = new THREE.Vector3(), fwd = new THREE.Vector3();
 
   document.addEventListener('visibilitychange', () => {
@@ -548,18 +579,17 @@ function init() {
     const raw = clock.getDelta();
     const dt = Math.min(raw, 0.05);
 
-    // adaptive quality: if the first seconds run well below the target frame rate, render fewer pixels
-    if (!tuned && raw < 0.5) {
+    // Adaptive quality, checked every 2.5 s: two slow checks in a row (well below the target frame
+    // rate) and the scene renders 25% fewer pixels per side, down to 1x at the lowest.
+    if (raw < 0.5) {
       perfTime += raw; perfExpected += Math.max(gap, 1000 / 60) / 1000;
       if (perfTime > 2.5) {
-        tuned = true;
-        const pr = renderer.getPixelRatio();
-        if (perfTime / perfExpected > 1.4 && pr > 1) {
-          const next = Math.max(1, pr * 0.7);
-          renderer.setPixelRatio(next);
-          composer.setPixelRatio(next);
-          composer.setSize(innerWidth, innerHeight);
-          uniforms.uPixel.value = next;
+        slowWindows = perfTime / perfExpected > 1.35 ? slowWindows + 1 : 0;
+        perfTime = perfExpected = 0;
+        if (slowWindows >= 2 && DPR > 1) {
+          slowWindows = 0;
+          quality *= 0.75;
+          applyDPR();
         }
       }
     }
@@ -571,7 +601,7 @@ function init() {
     lastY = y;
     vel += (Math.min(dy / 60, 1) - vel) * 0.08;
     burst *= 0.94;
-    const v = reduceMotion ? 0 : Math.min(1, vel + burst * 0.8);
+    const v = reduceMotion ? 0 : Math.min(1, vel + burst * 0.8) * (isMobile ? 0.35 : 1);
     uniforms.uVel.value = v;
     uniforms.uScroll.value = y;
 
